@@ -549,6 +549,7 @@ def file [
 		_ => [$input]
 	}
 	^file ...$args ...$inargs
+	| lines
 	| parse '{name}: {info}'
 	| if $mime {
 		update info { str trim | split row '; ' }
