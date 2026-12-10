@@ -524,6 +524,7 @@ def file [
 	--special-files(-s) # Read block and character device files too
 	--uncompress(-z)    # Try to look inside compressed files
 	--split-info(-m)    # Split the info string around `, `. Ignored if `--mime` is set.
+	--colname (-c): string = 'file_info' # Column name to upsert to when a table is piped in. Ignored otherwise.
 	...files: glob
 ]: [
 	nothing -> table
@@ -531,7 +532,9 @@ def file [
 	glob -> table
 	list<string> -> table
 	list<glob> -> table
+	table -> table
 ] {
+	let meta = metadata
 	let args = [
 		...(if $mime { ['--mime'] })
 		...(if $dereference { ['--dereference'] } else { ['--no-dereference'] })
@@ -543,22 +546,46 @@ def file [
 		...$files
 	]
 	let input = $in
+
+	let parse_info = {||
+		parse '{name}: {info}'
+		| if $mime {
+			update info { str trim | split row '; ' }
+			| insert type { $in.info.0? }
+			| insert encoding { $in.info.1? }
+			| reject info
+		} else {
+			update info { str trim | if $split_info { split row ', ' } else {} }
+		}
+	}
+
+	if ($input | describe | str starts-with 'table') {
+		if ($meta.path_columns | length) != 1 {
+			error make 'Piped table must contain exactly one path column'
+		}
+		let path_col = $meta.path_columns.0
+		return (
+			$input
+			| upsert $colname {|r|
+				$r
+				| get $path_col
+				| ^file ...$args $in
+				| do $parse_info
+				| reject name
+				| first
+			}
+		)
+	}
+
 	let inargs = match ($input | describe | str replace --regex '<.*' '') {
 		'list' => $input
 		'nothing' => []
 		_ => [$input]
 	}
+
 	^file ...$args ...$inargs
 	| lines
-	| parse '{name}: {info}'
-	| if $mime {
-		update info { str trim | split row '; ' }
-		| insert type { $in.info.0? }
-		| insert encoding { $in.info.1? }
-		| reject info
-	} else {
-		update info { str trim | if $split_info { split row ', ' } else {} }
-	}
+	| do $parse_info
 	| metadata set --path-columns [name]
 	| if ($files | is-empty) and ($input | describe) == string {
 		first
