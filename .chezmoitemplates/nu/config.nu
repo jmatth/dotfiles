@@ -129,7 +129,7 @@ $env.config.cursor_shape.vi_normal = "block"
 $env.config.cursor_shape.vi_insert = "block"
 $env.MANPAGER = "nvim +Man!"
 
-# The prompt indicators are environmental variables that represent the state of
+# The prompt indicators are environment variables that represent the state of
 # the prompt.
 let palette = (theme fetch auto).palette.standard
 let promptchar = if $isroot { $'(ansi {fg: red, attr: rb})#(ansi rst)' } else { '%' }
@@ -234,7 +234,9 @@ module prompt {
 		$env.NU_PROMPT_TRUNCATE = false
 	}
 
-	export def get_starship_profiles [] {
+	type starship_profile = record<name: string, has_right: bool, has_transient: bool, has_truncated: bool>
+
+	export def get_starship_profiles []: nothing -> record<string: starship_profile> {
 		if (which starship | is-empty) { return {} }
 		let starship_profiles = starship print-config | from toml | get profiles
 		let base_profiles = $starship_profiles

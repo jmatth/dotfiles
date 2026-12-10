@@ -23,7 +23,7 @@ export def "remote" [] {
 
 # Show working tree status.
 export def "status" [] {
-	git status --porcelain=v1
+	^git status --porcelain=v1
 	| parse --regex '(?<status>..) (?<name>.*)'
 	| move name --first
 	| upsert staged false

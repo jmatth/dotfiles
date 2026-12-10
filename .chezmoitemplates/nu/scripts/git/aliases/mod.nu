@@ -70,7 +70,11 @@ export alias gdx = git ls-files --deleted
 export alias gdm = git ls-files --modified
 export alias gdu = git ls-files --other --exclude-standard
 export alias gdk = git ls-files --killed
-export alias gdi = git status --porcelain --short --ignored | sed -n "s/^!! //p"
+
+export def gdi [] {
+	^git status --porcelain --short --ignored
+	| sed -n "s/^!! //p"
+}
 
 # Fetch (f)
 export alias gf   = git fetch
